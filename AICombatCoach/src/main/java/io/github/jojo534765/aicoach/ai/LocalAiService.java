@@ -21,6 +21,7 @@ import com.google.gson.JsonParser;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.server.level.ServerLevel;
 
 import io.github.jojo534765.aicoach.entity.CoachBotEntity;
 import io.github.jojo534765.aicoach.voice.CoachVoiceService;
@@ -52,7 +53,7 @@ public final class LocalAiService {
     }
 
     public static void ask(ServerPlayer player, CoachBotEntity bot, String question) {
-        MinecraftServer server = player.getServer();
+        MinecraftServer server = ((ServerLevel) player.level()).getServer();
         player.sendSystemMessage(Component.literal("§b[Combat Coach] §7Ich suche nach aktuellen Hinweisen und frage mein lokales KI-Modell …"));
 
         WORKERS.submit(() -> {
@@ -120,7 +121,7 @@ public final class LocalAiService {
             }
 
             String message = status;
-            player.getServer().execute(() -> {
+            ((ServerLevel) player.level()).getServer().execute(() -> {
                 if (!player.isRemoved()) {
                     player.sendSystemMessage(Component.literal("§b[Combat Coach] §f" + message));
                 }
@@ -129,7 +130,7 @@ public final class LocalAiService {
     }
 
     public static void setup(ServerPlayer player) {
-        MinecraftServer server = player.getServer();
+        MinecraftServer server = ((ServerLevel) player.level()).getServer();
         player.sendSystemMessage(Component.literal(
                 "§b[Combat Coach] §7Ich lade jetzt " + DEFAULT_MODEL + " über Ollama. Ollama muss lokal laufen; der Modell-Download ist mehrere GB groß."));
         WORKERS.submit(() -> {

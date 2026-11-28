@@ -38,6 +38,7 @@ import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.server.level.ServerLevel;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -123,7 +124,7 @@ public final class CoachVoiceService {
             Session session = SESSIONS.computeIfAbsent(player.getUUID(), ignored -> new Session(api));
             session.accept(opus, player);
         } catch (Exception exception) {
-            LOGGER.warn("Could not process microphone packet for {}", player.getGameProfile().getName(), exception);
+            LOGGER.warn("Could not process microphone packet for {}", player.getUUID().toString(), exception);
         }
     }
 
@@ -141,7 +142,7 @@ public final class CoachVoiceService {
     }
 
     public static void setup(ServerPlayer player) {
-        MinecraftServer server = player.getServer();
+        MinecraftServer server = ((ServerLevel) player.level()).getServer();
         player.sendSystemMessage(Component.literal(
                 "§b[Combat Coach] §7Voice-Setup startet. Es werden Piper, ein deutsches Vosk-Modell und die Sprachbibliothek heruntergeladen (insgesamt ungefähr 200–300 MB)."));
         INSTALLER.submit(() -> {
@@ -253,7 +254,7 @@ public final class CoachVoiceService {
 
                 short[] pcm = readWavAndResample(wav, 48000);
                 Files.deleteIfExists(wav);
-                MinecraftServer server = owner.getServer();
+                MinecraftServer server = ((ServerLevel) owner.level()).getServer();
                 server.execute(() -> playAtBot(bot, owner, pcm));
             } catch (Exception exception) {
                 LOGGER.warn("Piper speech output failed", exception);
@@ -369,7 +370,6 @@ public final class CoachVoiceService {
                     .orElseThrow(() -> new IllegalStateException("libvosk.so fehlt nach dem Setup."));
         }
         System.setProperty("jna.library.path", library.getParent().toString());
-        org.vosk.Vosk.setLogLevel(-1);
         voskModel = new Model(VOSK_MODEL_DIR.toString());
         LOGGER.info("German Vosk speech model loaded");
     }
@@ -470,7 +470,7 @@ public final class CoachVoiceService {
                         String transcript = JsonParser.parseString(json).getAsJsonObject()
                                 .get("text").getAsString().trim();
                         if (!transcript.isBlank() && transcript.toLowerCase().contains("coach")) {
-                            player.getServer().execute(() -> {
+                            ((ServerLevel) player.level()).getServer().execute(() -> {
                                 if (!player.isRemoved()) {
                                     CoachChatHandler.handleSpokenText(player, transcript);
                                 }
