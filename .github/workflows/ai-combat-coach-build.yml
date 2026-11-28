@@ -1,0 +1,27 @@
+name: AI Combat Coach build
+on:
+  push:
+    branches: [ai-combat-coach-build]
+    paths: ['AICombatCoach/**', '.github/workflows/ai-combat-coach-build.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '25'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '9.8.2'
+      - run: gradle -p AICombatCoach clean build --no-daemon
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ai-combat-coach-0.1.1
+          path: AICombatCoach/build/libs/*.jar
+          if-no-files-found: error
+          retention-days: 14
