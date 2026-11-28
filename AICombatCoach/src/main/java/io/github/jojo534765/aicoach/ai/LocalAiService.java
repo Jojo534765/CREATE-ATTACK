@@ -171,6 +171,11 @@ public final class LocalAiService {
         payload.addProperty("model", DEFAULT_MODEL);
         payload.addProperty("stream", false);
         payload.addProperty("keep_alive", "10m");
+        // Qwen 3.5 can spend a long time in its reasoning mode; keep chat replies responsive.
+        payload.addProperty("think", false);
+        JsonObject options = new JsonObject();
+        options.addProperty("num_predict", 512);
+        payload.add("options", options);
 
         JsonArray messages = new JsonArray();
         JsonObject system = new JsonObject();
