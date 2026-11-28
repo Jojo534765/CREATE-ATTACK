@@ -115,6 +115,7 @@ public final class CoachVoiceService {
             return;
         }
 
+        MinecraftServer server = ((ServerLevel) player.level()).getServer();
         byte[] opus = event.getPacket().getOpusEncodedData();
         if (opus == null || opus.length == 0) {
             return;
@@ -128,7 +129,7 @@ public final class CoachVoiceService {
                 Session existing = SESSIONS.putIfAbsent(playerId, created);
                 session = existing == null ? created : existing;
             }
-            session.accept(opus, player);
+            session.accept(opus, player, server);
         } catch (Exception exception) {
             LOGGER.warn("Could not process microphone packet for {}", player.getUUID().toString(), exception);
         }
@@ -238,6 +239,7 @@ public final class CoachVoiceService {
             spoken = spoken.substring(0, 700);
         }
         String finalText = spoken;
+        MinecraftServer server = ((ServerLevel) owner.level()).getServer();
         SPEECH_OUTPUT.submit(() -> {
             try {
                 Path wav = Files.createTempFile(VOICE_ROOT, "coach-voice-", ".wav");
@@ -260,7 +262,6 @@ public final class CoachVoiceService {
 
                 short[] pcm = readWavAndResample(wav, 48000);
                 Files.deleteIfExists(wav);
-                MinecraftServer server = ((ServerLevel) owner.level()).getServer();
                 server.execute(() -> playAtBot(bot, owner, pcm));
             } catch (Exception exception) {
                 LOGGER.warn("Piper speech output failed", exception);
@@ -462,7 +463,7 @@ public final class CoachVoiceService {
             });
         }
 
-        private void accept(byte[] opus, ServerPlayer player) {
+        private void accept(byte[] opus, ServerPlayer player, MinecraftServer server) {
             byte[] copy = opus.clone();
             queue.submit(() -> {
                 try {
@@ -476,7 +477,7 @@ public final class CoachVoiceService {
                         String transcript = JsonParser.parseString(json).getAsJsonObject()
                                 .get("text").getAsString().trim();
                         if (!transcript.isBlank() && transcript.toLowerCase().contains("coach")) {
-                            ((ServerLevel) player.level()).getServer().execute(() -> {
+                            server.execute(() -> {
                                 if (!player.isRemoved()) {
                                     CoachChatHandler.handleSpokenText(player, transcript);
                                 }

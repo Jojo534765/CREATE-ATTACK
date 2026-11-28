@@ -89,6 +89,7 @@ public final class LocalAiService {
     }
 
     public static void status(ServerPlayer player) {
+        MinecraftServer server = ((ServerLevel) player.level()).getServer();
         WORKERS.submit(() -> {
             String status;
             try {
@@ -121,7 +122,7 @@ public final class LocalAiService {
             }
 
             String message = status;
-            ((ServerLevel) player.level()).getServer().execute(() -> {
+            server.execute(() -> {
                 if (!player.isRemoved()) {
                     player.sendSystemMessage(Component.literal("§b[Combat Coach] §f" + message));
                 }
