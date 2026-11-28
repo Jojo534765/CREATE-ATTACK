@@ -121,7 +121,13 @@ public final class CoachVoiceService {
         }
 
         try {
-            Session session = SESSIONS.computeIfAbsent(player.getUUID(), ignored -> new Session(api));
+            UUID playerId = player.getUUID();
+            Session session = SESSIONS.get(playerId);
+            if (session == null) {
+                Session created = new Session(api);
+                Session existing = SESSIONS.putIfAbsent(playerId, created);
+                session = existing == null ? created : existing;
+            }
             session.accept(opus, player);
         } catch (Exception exception) {
             LOGGER.warn("Could not process microphone packet for {}", player.getUUID().toString(), exception);
