@@ -3,18 +3,20 @@
   "id": "aicoach",
   "version": "${version}",
   "name": "AI Combat Coach",
-  "description": "A local Minecraft combat training companion for singleplayer and private worlds.",
+  "description": "A local AI Minecraft combat coach with web retrieval and Simple Voice Chat integration.",
   "authors": ["Jojo534765"],
   "license": "All-Rights-Reserved",
   "environment": "*",
   "entrypoints": {
     "main": ["io.github.jojo534765.aicoach.AICombatCoachMod"],
-    "client": ["io.github.jojo534765.aicoach.client.AICombatCoachClient"]
+    "client": ["io.github.jojo534765.aicoach.client.AICombatCoachClient"],
+    "voicechat": ["io.github.jojo534765.aicoach.voice.CoachVoicechatPlugin"]
   },
   "depends": {
     "fabricloader": ">=0.20.1",
     "minecraft": "~26.3",
     "java": ">=25",
-    "fabric-api": ">=0.165.2"
+    "fabric-api": ">=0.165.2",
+    "voicechat_api": ">=${voicechat_api_version}"
   }
 }

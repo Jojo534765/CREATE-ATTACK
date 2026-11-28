@@ -7,11 +7,12 @@ import net.fabricmc.fabric.api.message.v1.ServerMessageEvents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 
+import io.github.jojo534765.aicoach.ai.LocalAiService;
 import io.github.jojo534765.aicoach.entity.CoachBotEntity;
+import io.github.jojo534765.aicoach.voice.CoachVoiceService;
 
 /**
- * Early rule-based chat interface. This is deliberately labelled as scripted:
- * the local language model and speech pipeline are future work.
+ * Routes direct chat or wake-word speech to built-in coach actions and the local AI.
  */
 public final class CoachChatHandler {
     private CoachChatHandler() {
@@ -29,17 +30,30 @@ public final class CoachChatHandler {
                 return;
             }
 
-            String normalized = input.toLowerCase(Locale.ROOT)
-                    .replaceAll("[^\\p{L}\\p{N}\\s]", " ")
-                    .replaceAll("\\s+", " ")
-                    .trim();
-
+            String normalized = normalize(input);
             if (!shouldRespond(normalized)) {
                 return;
             }
 
             handleMessage(bot, sender, normalized);
         });
+    }
+
+    public static void handleSpokenText(ServerPlayer player, String transcript) {
+        String normalized = normalize(transcript);
+        if (!normalized.contains("coach")) {
+            return;
+        }
+        CoachBotEntity bot = findOwnedBot(player);
+        if (bot == null) {
+            return;
+        }
+        String request = normalized.replaceFirst(".*?\\bcoach\\b", "").trim();
+        if (request.isBlank()) {
+            reply(player, "Ja? Ich höre zu.");
+            return;
+        }
+        handleMessage(bot, player, "coach " + request);
     }
 
     private static CoachBotEntity findOwnedBot(ServerPlayer player) {
@@ -52,11 +66,17 @@ public final class CoachChatHandler {
                 .orElse(null);
     }
 
+    private static String normalize(String text) {
+        return text.toLowerCase(Locale.ROOT)
+                .replaceAll("[^\\p{L}\\p{N}\\s]", " ")
+                .replaceAll("\\s+", " ")
+                .trim();
+    }
+
     private static boolean shouldRespond(String text) {
         return text.contains("coach")
                 || text.contains("combat coach")
                 || text.contains("speer")
-                || text.contains("beibring")
                 || text.contains("beibring")
                 || text.contains("unterricht")
                 || text.contains("trainier")
@@ -96,22 +116,29 @@ public final class CoachChatHandler {
             return;
         }
 
-        if (containsAny(text, "hallo", "hi", "hey", "guten tag", "moin")) {
-            reply(player, "Hallo! Ich kann dir schon auf einfache Textanweisungen antworten. Sag zum Beispiel: 'Coach, bring mir Speer-Dash bei' oder 'Coach, kämpf gegen mich'.");
+        if (containsAny(text, "hallo", "hi", "hey", "guten tag", "moin")
+                && (text.equals("coach hallo") || text.equals("coach hi") || text.equals("coach hey")
+                || text.equals("coach guten tag") || text.equals("coach moin"))) {
+            reply(player, "Hallo! Ich kann dir jetzt Fragen mit meiner lokalen KI beantworten und dafür im Internet nach Minecraft-Anleitungen suchen. Frag zum Beispiel: 'Coach, wie funktioniert Speer-Dash?'");
             return;
         }
 
         if (containsAny(text, "hilfe", "was kannst du", "was kannst du schon")) {
-            reply(player, "Im Moment kann ich im Textchat auf einfache Befehle reagieren, dein kopiertes Equipment tragen, dir einen ersten Speer-Textkurs geben und im Sparring zurückkämpfen. Ein echtes Sprachmodell, Sprachausgabe und Tastenanalyse sind noch nicht eingebaut.");
+            reply(player, "Ich kann normale Nahkampf-Sparrings machen, dein Equipment kopieren, dir einen ersten Speer-Textkurs geben und Minecraft-Fragen mit lokaler KI plus Websuche beantworten. Sag 'Coach, wie geht ...?' für eine Erklärung. Meine Stimme richtest du mit /coachbot voice setup ein.");
             return;
         }
 
-        if (text.contains("speer")) {
-            reply(player, "Du möchtest etwas über Speere wissen? Bitte sag genauer: 'Coach, bring mir Speer-Dash bei'. Mein erster Unterricht ist aktuell textbasiert.");
+        if (text.contains("speer") && containsAny(text, "beibring", "unterricht")) {
+            startSpearLesson(bot, player);
             return;
         }
 
-        reply(player, "Ich habe deine Chatnachricht erhalten. Mein Textdialog ist noch regelbasiert und kein vollständiges KI-Sprachmodell. Frag mich nach Hilfe oder nach dem Speer-Dash-Kurs.");
+        String question = text.replaceFirst("^(?:combat coach|coach)\\s*", "").trim();
+        if (question.isBlank()) {
+            reply(player, "Ja? Was möchtest du wissen?");
+            return;
+        }
+        LocalAiService.ask(player, bot, question);
     }
 
     public static void startSpearLesson(CoachBotEntity bot, ServerPlayer player) {
@@ -148,5 +175,6 @@ public final class CoachChatHandler {
 
     private static void reply(ServerPlayer player, String message) {
         player.sendSystemMessage(Component.literal("§b[Combat Coach] §f" + message));
+        CoachVoiceService.speakForOwner(player, message);
     }
 }

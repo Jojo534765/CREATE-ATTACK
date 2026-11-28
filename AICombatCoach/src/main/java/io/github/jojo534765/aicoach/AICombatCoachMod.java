@@ -18,6 +18,6 @@ public final class AICombatCoachMod implements ModInitializer {
         CoachEntityTypes.initialize();
         CoachCommands.register();
         CoachChatHandler.register();
-        LOGGER.info("AI Combat Coach 0.2.0 initialized: chat replies, spear text lesson and sparring");
+        LOGGER.info("AI Combat Coach 0.3.0 initialized: local Ollama retrieval chat and Simple Voice Chat integration");
     }
 }

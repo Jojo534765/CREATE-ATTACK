@@ -15,10 +15,12 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.permissions.Permissions;
 import net.minecraft.world.phys.Vec3;
 
+import io.github.jojo534765.aicoach.ai.LocalAiService;
 import io.github.jojo534765.aicoach.chat.CoachChatHandler;
 import io.github.jojo534765.aicoach.entity.CoachBotEntity;
 import io.github.jojo534765.aicoach.entity.CoachEntityTypes;
 import io.github.jojo534765.aicoach.security.CoachAccessPolicy;
+import io.github.jojo534765.aicoach.voice.CoachVoiceService;
 
 public final class CoachCommands {
     private CoachCommands() {
@@ -30,7 +32,7 @@ public final class CoachCommands {
                         .requires(source -> source.permissions().hasPermission(Permissions.COMMANDS_MODERATOR))
                         .executes(context -> {
                             context.getSource().sendSuccess(() -> Component.literal(
-                                    "/coachbot spawn | mirror | inventory | follow | spar | stop | teach spear | despawn"
+                                    "/coachbot spawn | mirror | inventory | follow | spar | stop | teach spear | ai setup/status | voice setup/status | despawn"
                             ), false);
                             return Command.SINGLE_SUCCESS;
                         })
@@ -42,6 +44,12 @@ public final class CoachCommands {
                         .then(Commands.literal("stop").executes(context -> stopBot(context.getSource())))
                         .then(Commands.literal("teach")
                                 .then(Commands.literal("spear").executes(context -> teachSpear(context.getSource()))))
+                        .then(Commands.literal("ai")
+                                .then(Commands.literal("setup").executes(context -> aiSetup(context.getSource())))
+                                .then(Commands.literal("status").executes(context -> aiStatus(context.getSource()))))
+                        .then(Commands.literal("voice")
+                                .then(Commands.literal("setup").executes(context -> voiceSetup(context.getSource())))
+                                .then(Commands.literal("status").executes(context -> voiceStatus(context.getSource()))))
                         .then(Commands.literal("despawn").executes(context -> despawn(context.getSource())))
                 )
         );
@@ -62,7 +70,7 @@ public final class CoachCommands {
         bot.setPersistenceRequired();
 
         ((ServerLevel) player.level()).addFreshEntity(bot);
-        source.sendSuccess(() -> Component.literal("Combat Coach gespawnt; Ausrüstung kopiert. Schreib 'Coach, hallo' in den Chat."), false);
+        source.sendSuccess(() -> Component.literal("Combat Coach gespawnt; Ausrüstung kopiert. Sag 'Coach, hallo' oder schreibe 'Coach, wie geht ...?'."), false);
         return Command.SINGLE_SUCCESS;
     }
 
@@ -159,6 +167,34 @@ public final class CoachCommands {
             return 0;
         }
         CoachChatHandler.startSpearLesson(bot, player);
+        return Command.SINGLE_SUCCESS;
+    }
+
+    private static int aiSetup(CommandSourceStack source) throws CommandSyntaxException {
+        ServerPlayer player = source.getPlayerOrException();
+        if (!allowed(source, player)) return 0;
+        LocalAiService.setup(player);
+        return Command.SINGLE_SUCCESS;
+    }
+
+    private static int aiStatus(CommandSourceStack source) throws CommandSyntaxException {
+        ServerPlayer player = source.getPlayerOrException();
+        if (!allowed(source, player)) return 0;
+        LocalAiService.status(player);
+        return Command.SINGLE_SUCCESS;
+    }
+
+    private static int voiceSetup(CommandSourceStack source) throws CommandSyntaxException {
+        ServerPlayer player = source.getPlayerOrException();
+        if (!allowed(source, player)) return 0;
+        CoachVoiceService.setup(player);
+        return Command.SINGLE_SUCCESS;
+    }
+
+    private static int voiceStatus(CommandSourceStack source) throws CommandSyntaxException {
+        ServerPlayer player = source.getPlayerOrException();
+        if (!allowed(source, player)) return 0;
+        CoachVoiceService.status(player);
         return Command.SINGLE_SUCCESS;
     }
 
